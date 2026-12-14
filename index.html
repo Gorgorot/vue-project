@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru" data-potok-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="only light" />
+    <script>
+      // Apply the saved palette before the first paint, even before Vue mounts.
+      try {
+        if (localStorage.getItem('potok-theme') === 'dark') {
+          document.documentElement.dataset.potokTheme = 'dark';
+        }
+      } catch {
+        // The default light palette also works without storage.
+      }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#3858dc" />
+    <title>Поток — доска задач</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
