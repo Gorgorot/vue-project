@@ -15,6 +15,12 @@ npm run dev
 
 Команда `npm run format` форматирует исходники через Prettier. Команда `npm run format:check` проверяет форматирование без изменения файлов.
 
+## GitHub Pages
+
+В настройках репозитория откройте **Settings → Pages** и выберите **GitHub Actions** в поле **Source**. При каждом push в `main` workflow из `.github/workflows/pages.yml` собирает и публикует содержимое `dist`.
+
+Для локальной проверки выполните `npm run build:pages`, затем `npm run preview -- --mode github-pages`. Откройте `/vue-project/` на указанном сервере. Ссылка на карточку имеет вид `/vue-project/#/tasks/checkout`, поэтому при обновлении страницы GitHub Pages получает запрос к корню приложения.
+
 ## Что попробовать
 
 1. Откройте карточку «Собрать прототип оплаты», отметьте подзадачу и сохраните. На доске обновится индикатор прогресса.
