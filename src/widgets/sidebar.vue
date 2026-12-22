@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
+import AccountPanel from '@/auth/account-panel.vue';
 import { sectionTitles } from '@/constants/board';
 import { matchesSection } from '@/features/board';
 import { useTasksStore } from '@/features/tasks';
@@ -76,6 +77,8 @@ const navigation = computed(() => {
         Тёмная тема
         <span class="switch"></span>
       </button>
+
+      <AccountPanel />
     </div>
   </div>
 </template>

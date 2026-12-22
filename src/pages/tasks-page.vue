@@ -2,6 +2,7 @@
 import { computed, ref, useTemplateRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import { useAuthStore } from '@/auth/auth-store';
 import { useBoardShortcuts } from '@/composables/use-board-shortcuts';
 import { useTaskEditor } from '@/composables/use-task-editor';
 import { useTaskPersistence } from '@/composables/use-task-persistence';
@@ -25,8 +26,9 @@ import TasksHeader from '@/widgets/tasks-header.vue';
 const route = useRoute();
 const router = useRouter();
 const store = useTasksStore();
+const auth = useAuthStore();
 
-const { storageError } = useTaskPersistence();
+const { storageError } = useTaskPersistence(auth.account?.uid);
 const { isDark, toggleTheme } = useTheme();
 const today = useToday();
 
@@ -218,8 +220,8 @@ useBoardShortcuts(createDraft, () => header.value?.focusSearch());
         Закрыть окно
       </p>
       <p>
-        Данные хранятся в этом браузере на устройстве. После очистки данных сайта доска вернётся к
-        примерам.
+        У гостя и каждого аккаунта своя доска в этом браузере. Задачи не синхронизируются между
+        устройствами. После очистки данных сайта доска вернётся к примерам.
       </p>
     </div>
   </Modal>

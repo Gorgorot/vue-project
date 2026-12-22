@@ -2,15 +2,18 @@ import { ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 
 import { useTasksStore } from '@/features/tasks';
-import { readTasks, writeTasks } from '@/features/task-storage';
+import { getTaskStorageKey, readTasks, writeTasks } from '@/features/task-storage';
 
-export function useTaskPersistence() {
+export function useTaskPersistence(uid?: string) {
   const { tasks } = storeToRefs(useTasksStore());
   const storageError = ref('');
+  const storageKey = getTaskStorageKey(uid);
 
   try {
-    tasks.value = readTasks();
+    tasks.value = readTasks(storageKey);
   } catch {
+    tasks.value = [];
+
     // Не подключаем запись, чтобы не затереть данные, которые не удалось прочитать.
     storageError.value = 'Не удалось прочитать данные. Изменения останутся только в этой вкладке.';
 
@@ -19,7 +22,7 @@ export function useTaskPersistence() {
 
   function saveChanges() {
     try {
-      writeTasks(tasks.value);
+      writeTasks(storageKey, tasks.value);
       storageError.value = '';
     } catch {
       storageError.value =

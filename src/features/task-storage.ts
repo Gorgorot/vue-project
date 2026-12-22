@@ -5,7 +5,9 @@ import type { Task } from '@/types/task/task.interface';
 import { sampleTasks } from './sample-tasks';
 import { emptyTask } from './task-draft';
 
-const storageKey = 'tasks';
+export function getTaskStorageKey(uid?: string): string {
+  return uid ? `potok:tasks:${uid}` : 'tasks';
+}
 
 function isValidChecklist(value: unknown): boolean {
   if (!Array.isArray(value)) {
@@ -55,7 +57,7 @@ function readTask(value: unknown): Task {
   return result;
 }
 
-export function readTasks(): Task[] {
+export function readTasks(storageKey: string): Task[] {
   const saved = localStorage.getItem(storageKey);
 
   if (saved === null) {
@@ -78,6 +80,6 @@ export function readTasks(): Task[] {
   return tasks;
 }
 
-export function writeTasks(tasks: Task[]) {
+export function writeTasks(storageKey: string, tasks: Task[]) {
   localStorage.setItem(storageKey, JSON.stringify(tasks));
 }
