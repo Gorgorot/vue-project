@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 
 import AccountPanel from '@/auth/account-panel.vue';
+import { useAuthStore } from '@/auth/auth-store';
 import { sectionTitles } from '@/constants/board';
 import { matchesSection } from '@/features/board';
 import { useTasksStore } from '@/features/tasks';
@@ -15,6 +16,7 @@ const props = defineProps<SidebarProps>();
 const emit = defineEmits<SidebarEmits>();
 
 const store = useTasksStore();
+const auth = useAuthStore();
 const sections = Object.keys(sectionTitles) as Section[];
 
 const navigation = computed(() => {
@@ -68,6 +70,10 @@ const navigation = computed(() => {
     </nav>
 
     <div class="sidebar-footer">
+      <button v-if="auth.callId" type="button" class="call-button" @click="emit('call')">
+        <Icon name="phone" />
+        Позвонить
+      </button>
       <button @click="emit('help')">
         <Icon name="help" />
         Как пользоваться
@@ -193,6 +199,17 @@ button {
 
 .sidebar-footer {
   margin-top: auto;
+}
+
+.call-button {
+  margin-bottom: 12px;
+  background: var(--selection);
+  color: var(--accent);
+  font-weight: 600;
+
+  &:hover {
+    background: color-mix(in srgb, var(--accent) 12%, var(--selection));
+  }
 }
 
 .switch {

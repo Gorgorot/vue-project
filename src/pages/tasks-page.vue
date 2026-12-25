@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, defineAsyncComponent, ref, useTemplateRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/auth/auth-store';
@@ -23,6 +23,8 @@ import Modal from '@/widgets/modal.vue';
 import Sidebar from '@/widgets/sidebar.vue';
 import TasksHeader from '@/widgets/tasks-header.vue';
 
+const CallCenter = defineAsyncComponent(() => import('@/calls/call-center.vue'));
+
 const route = useRoute();
 const router = useRouter();
 const store = useTasksStore();
@@ -38,6 +40,7 @@ const { newTask, currentTask, editorDraft, editTask, closeEditor, saveTask, dele
 const header = useTemplateRef('header');
 const menu = useTemplateRef('menu');
 const showHelp = ref(false);
+const showCallDialog = ref(false);
 
 const view = ref<BoardView>('board');
 const search = ref('');
@@ -109,6 +112,11 @@ function openHelp() {
   showHelp.value = true;
 }
 
+function openCallDialog() {
+  menu.value?.close();
+  showCallDialog.value = true;
+}
+
 useBoardShortcuts(createDraft, () => header.value?.focusSearch());
 </script>
 
@@ -121,6 +129,7 @@ useBoardShortcuts(createDraft, () => header.value?.focusSearch());
         :today="today"
         :dark="isDark"
         @navigate="navigate"
+        @call="openCallDialog"
         @theme="toggleTheme"
         @help="openHelp"
       />
@@ -133,6 +142,7 @@ useBoardShortcuts(createDraft, () => header.value?.focusSearch());
         :today="today"
         :dark="isDark"
         @navigate="navigate"
+        @call="openCallDialog"
         @theme="toggleTheme"
         @help="openHelp"
       />
@@ -198,12 +208,17 @@ useBoardShortcuts(createDraft, () => header.value?.focusSearch());
     <button class="primary mt-5" @click="closeEditor">К доске</button>
   </Modal>
 
+  <CallCenter
+    v-if="auth.account && auth.callId"
+    :key="auth.callId"
+    v-model:dialing="showCallDialog"
+    :uid="auth.account.uid"
+    :own-id="auth.callId"
+  />
+
   <Modal v-if="showHelp" title="Как пользоваться доской" @close="showHelp = false">
     <div class="grid gap-4 leading-relaxed">
-      <p>
-        Для начала на доске есть примеры. Откройте карточку, чтобы изменить её, добавить подзадачи
-        или удалить.
-      </p>
+      <p>Откройте карточку, чтобы изменить её, добавить подзадачи или удалить.</p>
       <p>
         Перетаскивайте карточки между колонками. На телефоне статус можно выбрать в карточке или в
         списке.
@@ -220,8 +235,8 @@ useBoardShortcuts(createDraft, () => header.value?.focusSearch());
         Закрыть окно
       </p>
       <p>
-        У гостя и каждого аккаунта своя доска в этом браузере. Задачи не синхронизируются между
-        устройствами. После очистки данных сайта доска вернётся к примерам.
+        У гостя и каждого аккаунта своя доска в этом браузере. Примеры есть только на гостевой
+        доске. Задачи не синхронизируются между устройствами.
       </p>
     </div>
   </Modal>

@@ -9,6 +9,7 @@ export interface SidebarProps {
 
 export interface SidebarEmits {
   navigate: [section: Section, project?: string];
+  call: [];
   theme: [];
   help: [];
 }

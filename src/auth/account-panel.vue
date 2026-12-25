@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
+import CallIdPanel from '@/calls/call-id-panel.vue';
 import Icon from '@/shared/components/icon.vue';
 
 import { useAuthStore } from './auth-store';
@@ -68,6 +69,8 @@ const photoFailed = ref(false);
       </svg>
       {{ auth.isBusy ? 'Вход…' : 'Войти через Google' }}
     </button>
+
+    <CallIdPanel v-if="auth.account" :key="auth.account.uid" />
 
     <p v-if="auth.errorMessage" class="error" role="alert">{{ auth.errorMessage }}</p>
     <p v-else-if="auth.account">Задачи хранятся в этом браузере</p>

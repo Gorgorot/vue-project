@@ -10,11 +10,63 @@ import { getFirebaseAuth, isAuthConfigured, signInWithGoogle, signOutOfBoard } f
 
 export const useAuthStore = defineStore('auth', () => {
   const account = ref<Account | null>(null);
+  const callId = ref<string | null>(null);
+  const isCallIdLoading = ref(false);
   const isReady = ref(!isAuthConfigured);
   const isBusy = ref(false);
   const errorMessage = ref('');
 
+  function loadCallId() {
+    if (!callId.value) {
+      return requestCallId();
+    }
+  }
+
+  async function changeCallId() {
+    if (!callId.value) {
+      return false;
+    }
+
+    return requestCallId(callId.value);
+  }
+
+  async function requestCallId(previousId?: string) {
+    const currentAccount = account.value;
+
+    if (!currentAccount || isCallIdLoading.value) {
+      return false;
+    }
+
+    isCallIdLoading.value = true;
+
+    try {
+      const { getOrCreateCallId, replaceCallId } = await import('@/calls/call-id');
+      const id = previousId
+        ? await replaceCallId(currentAccount.uid, previousId)
+        : await getOrCreateCallId(currentAccount.uid);
+
+      if (currentAccount !== account.value) {
+        return false;
+      }
+
+      callId.value = id;
+
+      return true;
+    } catch (error) {
+      console.error('Ошибка при работе с ID для звонков.', error);
+
+      return false;
+    } finally {
+      if (currentAccount === account.value) {
+        isCallIdLoading.value = false;
+      }
+    }
+  }
+
   function updateAccount(user: User | null) {
+    callId.value = null;
+    isCallIdLoading.value = false;
+
     if (user) {
       account.value = {
         uid: user.uid,
@@ -22,6 +74,8 @@ export const useAuthStore = defineStore('auth', () => {
         email: user.email,
         photoUrl: user.photoURL,
       };
+
+      void loadCallId();
     } else {
       account.value = null;
     }
@@ -31,8 +85,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function handleSessionError() {
-    account.value = null;
-    isReady.value = true;
+    updateAccount(null);
     errorMessage.value = 'Не удалось восстановить сеанс. Обновите страницу для повторного входа.';
   }
 
@@ -80,5 +133,16 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { account, isReady, isBusy, errorMessage, signIn, signOut };
+  return {
+    account,
+    callId,
+    isCallIdLoading,
+    isReady,
+    isBusy,
+    errorMessage,
+    signIn,
+    signOut,
+    loadCallId,
+    changeCallId,
+  };
 });

@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInWithGoogle() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function validCallId(callId) {
+      return callId is string && callId.matches('^[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){2}$');
+    }
+
+    match /callProfiles/{uid} {
+      function isOwner() {
+        return signedInWithGoogle() && request.auth.uid == uid;
+      }
+
+      function hasMatchingNumber() {
+        let nextId = request.resource.data.callId;
+        return request.resource.data.keys().hasOnly(['callId'])
+          && validCallId(nextId)
+          && getAfter(/databases/$(database)/documents/callIds/$(nextId)).data.uid == uid;
+      }
+
+      allow get: if isOwner();
+      allow create: if isOwner() && hasMatchingNumber();
+      allow update: if isOwner()
+        && hasMatchingNumber()
+        && getAfter(/databases/$(database)/documents/callIds/$(resource.data.callId)).data.retired == true;
+    }
+
+    match /callIds/{callId} {
+      allow get: if signedInWithGoogle() && validCallId(callId);
+
+      allow create: if signedInWithGoogle()
+        && validCallId(callId)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/callProfiles/$(request.auth.uid)).data.callId == callId;
+
+      allow update: if signedInWithGoogle()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['retired'])
+        && request.resource.data.retired == true
+        && getAfter(/databases/$(database)/documents/callProfiles/$(request.auth.uid)).data.callId != callId;
+    }
+
+    match /calls/{sessionId} {
+      function isParticipant() {
+        return request.auth.uid == resource.data.receiverUid
+          || request.auth.uid == resource.data.callerUid;
+      }
+
+      function ownsNumber(number, uid) {
+        return validCallId(number)
+          && get(/databases/$(database)/documents/callIds/$(number)).data.uid == uid;
+      }
+
+      function validDescription(sdp) {
+        return sdp is string && sdp.size() > 0 && sdp.size() <= 65536;
+      }
+
+      function validInvitation() {
+        let call = request.resource.data;
+        return call.keys().hasOnly([
+            'callerUid', 'receiverUid', 'callerId', 'receiverId',
+            'createdAt', 'expiresAt', 'withVideo', 'status', 'offer'
+          ])
+          && call.callerUid == request.auth.uid
+          && call.receiverUid is string
+          && call.receiverUid != call.callerUid
+          && call.status == 'ringing'
+          && call.createdAt == request.time
+          && call.expiresAt is timestamp
+          && call.expiresAt > request.time
+          && call.expiresAt <= request.time + duration.value(60, 's')
+          && call.withVideo == false
+          && validDescription(call.offer)
+          && ownsNumber(call.callerId, call.callerUid)
+          && ownsNumber(call.receiverId, call.receiverUid);
+      }
+
+      function validResponse() {
+        let before = resource.data;
+        let after = request.resource.data;
+        let changes = after.diff(before).affectedKeys();
+        return before.status == 'ringing'
+          && before.receiverUid == request.auth.uid
+          && before.expiresAt > request.time
+          && !('offer' in after)
+          && (
+            (after.status == 'declined'
+              && changes.hasOnly(['status', 'offer']))
+            || (after.status == 'accepted'
+              && changes.hasOnly(['status', 'answer', 'offer'])
+              && validDescription(after.answer)
+              && ownsNumber(before.callerId, before.callerUid)
+              && ownsNumber(before.receiverId, before.receiverUid))
+          );
+      }
+
+      allow create: if signedInWithGoogle() && validInvitation();
+      allow get: if signedInWithGoogle() && (resource == null || isParticipant());
+      allow list: if signedInWithGoogle()
+        && resource.data.receiverUid == request.auth.uid
+        && resource.data.status == 'ringing';
+      allow update: if signedInWithGoogle() && validResponse();
+      allow delete: if signedInWithGoogle() && isParticipant();
+    }
+  }
+}
